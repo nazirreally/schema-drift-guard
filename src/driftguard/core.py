@@ -3,6 +3,7 @@ import gzip
 import json
 import math
 from collections import Counter
+from itertools import islice
 from pathlib import Path
 
 VALID_TYPES = {'integer', 'number', 'string', 'unknown'}
@@ -20,9 +21,7 @@ def profile(path, sample_limit=10000):
             raise ValueError('CSV must have a nonempty, unique header')
         stats = {field: {'nulls': 0, 'types': Counter()} for field in fields}
         rows = 0
-        for row in reader:
-            if rows >= sample_limit:
-                break
+        for row in islice(reader, sample_limit):
             if None in row or any(value is None for value in row.values()):
                 raise ValueError(f'malformed CSV row {rows + 2}')
             rows += 1

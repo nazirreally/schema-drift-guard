@@ -1,4 +1,6 @@
 import argparse
+import csv
+import zlib
 import json
 import sys
 from .core import profile, compare, read_json, write_json
@@ -37,7 +39,7 @@ def main(argv=None):
             write_json(args.json_report, result)
         print(json.dumps(result, indent=2))
         return 2 if result['breaking'] else 0
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, EOFError, csv.Error, zlib.error) as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 1
 

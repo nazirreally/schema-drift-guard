@@ -117,6 +117,25 @@ class DriftGuardTests(unittest.TestCase):
         self.assertEqual(main(['snapshot', str(invalid),
                                '--output', str(self.root / 'baseline.json')]), 1)
 
+    def test_truncated_gzip_is_controlled_cli_error(self):
+        source = self.root / 'truncated.csv.gz'
+        source.write_bytes(gzip.compress(b'id\n1\n')[:-8])
+        output = self.root / 'baseline.json'
+        self.assertEqual(main(['snapshot', str(source), '--output', str(output)]), 1)
+        self.assertFalse(output.exists())
+
+    def test_sample_limit_does_not_request_extra_row(self):
+        class LimitedReader:
+            fieldnames = ['id']
+
+            def __iter__(self):
+                yield {'id': '1'}
+                raise AssertionError('read beyond requested sample')
+
+        source = self.csv('sample.csv', 'id\n1\n')
+        with patch('driftguard.core.csv.DictReader', return_value=LimitedReader()):
+            self.assertEqual(profile(source, sample_limit=1)['rows_sampled'], 1)
+
     def test_limit(self):
         p = profile(self.csv('a.csv', 'id\n1\n2\n'), 1)
         self.assertEqual(p['rows_sampled'], 1)
